@@ -217,7 +217,7 @@
         <a class="btn" href="https://wa.me/8801880258770?text=I%20want%20to%20see%20your%20video%20editing%20work" target="_blank" rel="noopener">Ask for video sample</a>
       </div>
       <div class="video-frame reveal">
-        <video controls playsinline preload="metadata" poster="assets/video-poster.webp" src="assets/faith-mart-promo.mp4">
+        <video controls playsinline preload="metadata" poster="assets/video-poster.webp">
           Your browser does not support the video element.
         </video>
         <div class="video-fallback" id="video-fallback">
@@ -351,7 +351,22 @@
 
     const promoVideo = document.querySelector(".video-frame video");
     const videoFallback = byId("video-fallback");
-    promoVideo.addEventListener("error", () => {
+    const videoChunks = [
+      "assets/video-01.b64", "assets/video-02.b64", "assets/video-03.b64", "assets/video-04.b64",
+      "assets/video-05.b64", "assets/video-06.b64", "assets/video-07.b64", "assets/video-08.b64"
+    ];
+    Promise.all(videoChunks.map(async (path) => {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("Video segment unavailable: " + path);
+      return response.text();
+    })).then((segments) => {
+      const binary = atob(segments.join(""));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const videoUrl = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      promoVideo.src = videoUrl;
+      promoVideo.load();
+    }).catch(() => {
       promoVideo.hidden = true;
       videoFallback.style.display = "grid";
     });
